@@ -196,13 +196,25 @@ class DinoVisionTransformer(nn.Module):
         
         sqrt_N = math.sqrt(N)
         sx, sy = float(w0) / sqrt_N, float(h0) / sqrt_N
+        patch_pos_embed_reshaped = patch_pos_embed.reshape(1, int(sqrt_N), int(sqrt_N), dim).permute(0, 3, 1, 2)
+        
+        # Handle MPS device: bicubic interpolation is not supported on MPS
+        # Move to CPU for interpolation, then back to original device
+        original_device = patch_pos_embed_reshaped.device
+        if original_device.type == 'mps':
+            patch_pos_embed_reshaped = patch_pos_embed_reshaped.cpu()
+        
         patch_pos_embed = nn.functional.interpolate(
-            patch_pos_embed.reshape(1, int(sqrt_N), int(sqrt_N), dim).permute(0, 3, 1, 2),
+            patch_pos_embed_reshaped,
             scale_factor=(sx, sy),
             # (int(w0), int(h0)), # to solve the upsampling shape issue
             mode="bicubic",
             antialias=self.interpolate_antialias
         )
+        
+        # Move back to original device if needed
+        if original_device.type == 'mps':
+            patch_pos_embed = patch_pos_embed.to(original_device)
         
         assert int(w0) == patch_pos_embed.shape[-2]
         assert int(h0) == patch_pos_embed.shape[-1]

@@ -1,5 +1,11 @@
+# Note: gradio_imageslider requires Python 3.10+ due to use of | union syntax
+# For Python 3.9, the app will automatically fallback to standard gr.Image component
+# Note: For Python 3.9, huggingface_hub must be < 0.20.0 to support HfFolder API
+# Note: Gradio 4.19.0 is tested to work with Python 3.9
 gradio_imageslider
-gradio==4.29.0
+gradio==4.19.0
+huggingface_hub<0.20.0
+eval_type_backport
 matplotlib
 opencv-python
 torch
